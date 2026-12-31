@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>IV 3DS</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@800&display=swap">
+<style>
+body{margin:0;overflow:hidden;background:transparent;font-family:Nunito,sans-serif;font-weight:800;color:#fff;text-align:center}
+#cadre{width:560px;height:180px;box-sizing:border-box;background:#1c7fc4;border:8px solid #ffc61a;border-radius:32px;display:flex;align-items:center}
+.case{flex:1}
+.titre{font-size:28px;line-height:36px}
+.valeur{font-family:'Lilita One',sans-serif;font-weight:400;font-size:88px;line-height:100px;color:#ffe14d}
+.actu{animation:actu .7s ease-out}
+@keyframes actu{30%{transform:scale(1.18);color:#fff}}
+</style></head><body>
+<div id="cadre">
+<div class="case"><div class="titre">IV moyens</div><div class="valeur" id="iv">–</div></div>
+<div class="case"><div class="titre">Runs</div><div class="valeur" id="runs">–</div></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+let vu = null;
+function lire() {
+  return new Promise((ok, ko) => {
+    const x = new XMLHttpRequest();
+    x.timeout = 1500;
+    x.onload = () => { try { ok(JSON.parse(x.responseText)); } catch (e) { ko(e); } };
+    x.onerror = x.ontimeout = ko;
+    try { x.open('GET', 'iv_3ds.json?t=' + Date.now()); x.send(); } catch (e) { ko(e); }
+  });
+}
+function anime(id) { $(id).classList.remove('actu'); void $(id).offsetWidth; $(id).classList.add('actu'); }
+async function maj() {
+  try {
+    const d = await lire();
+    if (d.ts === vu) return;
+    const runs = d.attempts == null ? '–' : String(d.attempts);
+    if ($('runs').textContent !== runs) { $('runs').textContent = runs; anime('runs'); }
+    $('iv').textContent = typeof d.iv_moyen === 'number' ? d.iv_moyen.toFixed(1) : '–';
+    anime('iv');
+    vu = d.ts;
+  } catch (e) {}
+}
+(async function boucle() { await maj(); setTimeout(boucle, 1000); })();
+</script></body></html>
